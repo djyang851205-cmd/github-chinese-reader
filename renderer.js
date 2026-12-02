@@ -69,7 +69,7 @@ function clip(s, n) { s = s || ''; return s.length > n ? s.slice(0, n) + '…' :
 
 // ---------- 配置 ----------
 const PRESETS = {
-  local: { baseURL: 'http://127.0.0.1:52741/v1', model: 'local_model', apiKey: 'local-model' },
+  local: { baseURL: '', model: '', apiKey: '' },
   deepseek: { baseURL: 'https://api.deepseek.com/v1', model: 'deepseek-chat', apiKey: '' },
   qwen: { baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', apiKey: '' },
   kimi: { baseURL: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k', apiKey: '' },
@@ -397,7 +397,7 @@ async function translateCurrentPage(silent = false) {
   }
   const cfg = state.config || await window.api.getConfig();
   if (!cfg.apiKey) {
-    if (!silent) setBrowseStatus('翻译需要本地模型服务（端口 52741）');
+    if (!silent) setBrowseStatus('翻译需要本地模型服务');
     return;
   }
   browseTranslating = true;
