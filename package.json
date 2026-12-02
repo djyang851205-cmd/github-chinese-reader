@@ -1,0 +1,15 @@
+{
+  "name": "github-reader-cn",
+  "version": "1.0.0",
+  "description": "全中文 GitHub 阅读器，内置 AI 翻译框架",
+  "main": "main.js",
+  "author": "wayne",
+  "copyright": "wayne",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

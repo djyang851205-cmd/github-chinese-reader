@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GitHub 中文阅读器</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- 顶部栏 -->
+  <header class="topbar">
+    <div class="brand" id="homeBtn">
+      <span class="brand-icon">GH</span>
+      <span class="brand-name">GitHub 中文阅读器</span>
+    </div>
+    <div class="search-wrap">
+      <input type="text" id="searchInput" class="search-input" placeholder="搜索项目，例如：python、react、小游戏">
+      <button id="searchBtn" class="btn btn-primary">搜索</button>
+    </div>
+    <div class="top-actions">
+      <span id="rateBadge" class="rate-badge hidden">网页搜索不限次</span>
+      <button id="settingsBtn" class="btn btn-ghost" title="设置">设置</button>
+    </div>
+  </header>
+
+  <!-- 设置：独立弹窗，高级参数默认收起 -->
+  <div id="settingsPanel" class="settings-overlay hidden">
+    <section class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="settings-head">
+        <div>
+          <h2 id="settingsTitle">设置</h2>
+          <p>翻译和推荐都在本机运行。</p>
+        </div>
+        <button id="closeSettings" class="btn btn-ghost">← 返回</button>
+      </div>
+
+      <div class="setting-row">
+        <div><b>自动翻译项目文档</b><p>在阅读器中翻译 README 和说明文档</p></div>
+        <input type="checkbox" id="cfgAutoTranslate" class="switch-input">
+      </div>
+
+      <details class="advanced-settings">
+        <summary>高级设置 <span>模型、接口和令牌</span></summary>
+        <div class="form-grid">
+          <label>服务商
+            <select id="cfgProvider">
+              <option value="local">本地模型（免密钥）</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="qwen">通义千问</option>
+              <option value="kimi">Kimi</option>
+              <option value="custom">自定义</option>
+            </select>
+          </label>
+          <label>接口地址
+            <input type="text" id="cfgBaseURL" placeholder="http://127.0.0.1:52741/v1">
+          </label>
+          <label>模型名称
+            <input type="text" id="cfgModel" placeholder="local_model">
+          </label>
+          <label>接口密钥
+            <input type="password" id="cfgApiKey" placeholder="本地模型已配置">
+          </label>
+          <label>GitHub 令牌（可选）
+            <input type="password" id="cfgGithubToken" placeholder="只用于榜单和中文卡片数据">
+          </label>
+        </div>
+      </details>
+
+      <div class="setting-row">
+        <div><b>推荐偏好</b><p>清空点击、展示记录和兴趣权重</p></div>
+        <button id="resetRecommend" class="btn btn-ghost">重置</button>
+      </div>
+
+      <div class="settings-actions">
+        <button id="saveSettings" class="btn btn-primary">保存</button>
+        <button id="testSettings" class="btn btn-secondary">测试翻译连接</button>
+        <span id="settingsMsg" class="msg"></span>
+      </div>
+      <div class="settings-footer">
+        <button id="settingsBackBottom" class="text-button">返回阅读</button>
+        <span>wayne · 版本 1.0</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- 主体 -->
+  <main class="main">
+    <aside class="sidebar">
+      <div class="side-title">兴趣</div>
+      <div id="interestList" class="interest-list"></div>
+      <div class="interest-add">
+        <input type="text" id="interestInput" placeholder="添加兴趣" maxlength="20">
+        <button id="addInterestBtn" class="text-button">添加</button>
+      </div>
+      <div class="side-title side-title-spaced">发现</div>
+      <button id="browseBtn" class="side-item"><span class="side-icon">◎</span><span>自由浏览</span></button>
+      <button id="trendingBtn" class="side-item"><span class="side-icon">↗</span><span>热门项目</span></button>
+      <button id="hotIssuesBtn" class="side-item"><span class="side-icon">◌</span><span>热门讨论</span></button>
+      <div class="app-copyright">wayne · 版本 1.0</div>
+    </aside>
+
+    <section class="content" id="content">
+      <!-- 欢迎页 -->
+      <div class="welcome" id="welcomeView">
+        <p class="welcome-kicker">中文学习空间</p>
+        <h1>今天想学点什么？</h1>
+        <p class="welcome-subtitle">找到感兴趣的项目，英文内容会自动变成中文。</p>
+        <div class="welcome-actions">
+          <button id="welcomeBrowse" class="btn btn-primary">开始自由浏览</button>
+          <button id="welcomeTrending" class="btn btn-secondary">看看热门项目</button>
+        </div>
+        <div class="welcome-note">
+          <span class="status-dot"></span>
+          <span id="welcomeHint"></span>
+          <span class="note-divider"></span>
+          <span>代码保持原文</span>
+        </div>
+      </div>
+
+      <!-- 搜索结果 -->
+      <div id="searchView" class="hidden"></div>
+
+      <!-- 热门推荐 -->
+      <div id="discoverView" class="hidden"></div>
+
+      <!-- 仓库详情 -->
+      <div id="repoView" class="hidden"></div>
+
+      <!-- 嵌入式页面 + 页面问答 -->
+      <div id="embedView" class="hidden"></div>
+    </section>
+
+    <!-- 自由浏览：真实 GitHub 页面内嵌视图由主进程渲染，这里放悬浮工具条 -->
+    <div id="browseBar" class="browse-bar hidden">
+      <button class="btn btn-ghost" id="browseBack" title="后退">←</button>
+      <button class="btn btn-ghost" id="browseForward" title="前进">→</button>
+      <button class="btn btn-ghost" id="browseReload" title="刷新">⟳</button>
+      <input type="text" id="browseUrl" class="browse-url" placeholder="输入 GitHub 地址">
+      <button class="btn btn-primary" id="browseGo">打开</button>
+      <button class="btn btn-secondary" id="browseTranslate">翻译本页</button>
+      <button class="btn btn-secondary" id="browseDeploy">部署</button>
+      <button class="btn btn-ghost" id="browseAccount">登录</button>
+      <button class="btn btn-ghost" id="browseClose">退出</button>
+      <span id="browseStatus" class="browse-status"></span>
+    </div>
+  </main>
+
+  <!-- 本地部署确认：只有点击确认后才执行克隆和依赖安装 -->
+  <div id="deployDialog" class="dialog-backdrop hidden">
+    <section class="deploy-dialog" role="dialog" aria-modal="true" aria-labelledby="deployTitle">
+      <div class="settings-head">
+        <h2 id="deployTitle">部署项目到本地</h2>
+        <button id="deployCancelTop" class="btn btn-ghost">← 返回页面</button>
+      </div>
+      <p id="deployRepo" class="deploy-repo"></p>
+      <label class="deploy-label">安装目录（必须位于 E:\Software 下）
+        <input type="text" id="deployTarget">
+      </label>
+      <ol id="deploySteps" class="deploy-steps"></ol>
+      <div id="deployOverwrite" class="overwrite-confirm hidden">
+        <strong>⚠️ 此操作非常危险，可能导致不可逆的数据丢失！</strong>
+        <p>以下目录已存在，将被移入 Windows 回收站，再安装新项目：</p>
+        <code id="deployOverwritePath"></code>
+        <p>旧目录中的未提交修改和本地文件也会被移走。可在回收站恢复。</p>
+        <label><input type="checkbox" id="deployOverwriteAck"> 我已备份重要内容，并确认覆盖此目录</label>
+      </div>
+      <p id="deployWarning" class="deploy-warning"></p>
+      <div id="deployResult" class="deploy-result"></div>
+      <div class="settings-actions">
+        <button id="deployConfirm" class="btn btn-primary">确认并开始部署</button>
+        <button id="deployOpenFolder" class="btn btn-secondary hidden">打开安装目录</button>
+        <button id="deployCancel" class="btn btn-ghost">取消</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 加载遮罩 -->
+  <div id="loading" class="loading hidden"><div class="spinner"></div><span id="loadingText">正在加载...</span></div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
